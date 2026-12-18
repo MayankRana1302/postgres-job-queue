@@ -1,0 +1,475 @@
+{
+  "config": {
+    "engine": "log",
+    "scenario": "snapshot",
+    "rate_per_s": 200,
+    "producers": 2,
+    "workers": 4,
+    "work_ns": 0,
+    "payload_bytes": 100,
+    "poll_ns": 10000000,
+    "warmup_ns": 20000000000,
+    "baseline_ns": 60000000000,
+    "condition_ns": 180000000000,
+    "recovery_ns": 60000000000,
+    "vacuum": "manual",
+    "label": "",
+    "out": "[original temporary output path omitted]",
+    "started": "2026-12-16T15:48:51+05:30",
+    "go_version": "go1.24.7",
+    "goos": "linux",
+    "num_cpu": 2
+  },
+  "windows": {
+    "baseline": {
+      "name": "baseline",
+      "from_s": 20,
+      "to_s": 80,
+      "enqueue_ok": 12000,
+      "enqueue_failed": 0,
+      "enqueue_per_s": 200,
+      "enqueue_latency": {
+        "n": 12000,
+        "p50_ms": 0.471,
+        "p95_ms": 1.448,
+        "p99_ms": 2.38
+      },
+      "sched_delay_p99_ms": 1.185,
+      "claim_latency_got_job": {
+        "n": 12000,
+        "p50_ms": 0.976,
+        "p95_ms": 2.166,
+        "p99_ms": 3.113
+      },
+      "claim_latency_all_p99_ms": 2.818,
+      "claim_empty_fraction": 0.6204453441295547,
+      "complete_latency": {
+        "n": 12000,
+        "p50_ms": 0.432,
+        "p95_ms": 1.36,
+        "p99_ms": 2.014
+      },
+      "queue_wait_due_to_claim": {
+        "n": 12000,
+        "p50_ms": 3.943,
+        "p95_ms": 9.518,
+        "p99_ms": 10.569
+      },
+      "done_per_s": 200,
+      "buffers_by_statement": {
+        "jq:claim": {
+          "calls": 31792,
+          "hit_per_call": 21.877075993960744,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.0514578074987417
+        },
+        "jq:complete": {
+          "calls": 11801,
+          "hit_per_call": 9.029827980679604,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.06753843843742012
+        },
+        "jq:enqueue": {
+          "calls": 11800,
+          "hit_per_call": 5.05728813559322,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.03384015864406802
+        },
+        "jq:maintain": {
+          "calls": 118,
+          "hit_per_call": 1367.5677966101696,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.5719176694915257
+        }
+      },
+      "buffer_hits_per_finished_job": 86.70559322033898,
+      "buffer_reads_per_finished_job": 0,
+      "cpu_busy_avg": 0.26132899365367784,
+      "dead_tuples_end": 50,
+      "relations_size_mb_end": 7.7890625,
+      "horizon_age_max": 5
+    },
+    "condition": {
+      "name": "condition",
+      "from_s": 80,
+      "to_s": 260,
+      "enqueue_ok": 36000,
+      "enqueue_failed": 0,
+      "enqueue_per_s": 200,
+      "enqueue_latency": {
+        "n": 36000,
+        "p50_ms": 0.478,
+        "p95_ms": 1.494,
+        "p99_ms": 2.418
+      },
+      "sched_delay_p99_ms": 1.221,
+      "claim_latency_got_job": {
+        "n": 36000,
+        "p50_ms": 1.037,
+        "p95_ms": 2.197,
+        "p99_ms": 3.157
+      },
+      "claim_latency_all_p99_ms": 2.842,
+      "claim_empty_fraction": 0.6178425086516209,
+      "complete_latency": {
+        "n": 35998,
+        "p50_ms": 0.449,
+        "p95_ms": 1.383,
+        "p99_ms": 2.057
+      },
+      "queue_wait_due_to_claim": {
+        "n": 35998,
+        "p50_ms": 3.911,
+        "p95_ms": 9.521,
+        "p99_ms": 10.582
+      },
+      "done_per_s": 199.98888888888888,
+      "buffers_by_statement": {
+        "jq:claim": {
+          "calls": 95209,
+          "hit_per_call": 22.002919892027013,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.05234121141908827
+        },
+        "jq:complete": {
+          "calls": 35802,
+          "hit_per_call": 9.026534830456399,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.0686527058823526
+        },
+        "jq:enqueue": {
+          "calls": 35800,
+          "hit_per_call": 5.055502793296089,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.03646835896648032
+        },
+        "jq:maintain": {
+          "calls": 358,
+          "hit_per_call": 1544.2877094972066,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.6017597597765364
+        }
+      },
+      "buffer_hits_per_finished_job": 88.04150837988827,
+      "buffer_reads_per_finished_job": 0,
+      "cpu_busy_avg": 0.27350290669808935,
+      "dead_tuples_end": 673,
+      "relations_size_mb_end": 23.828125,
+      "horizon_age_max": 109807
+    },
+    "condition_late": {
+      "name": "condition_late",
+      "from_s": 200,
+      "to_s": 260,
+      "enqueue_ok": 12000,
+      "enqueue_failed": 0,
+      "enqueue_per_s": 200,
+      "enqueue_latency": {
+        "n": 12000,
+        "p50_ms": 0.482,
+        "p95_ms": 1.511,
+        "p99_ms": 2.506
+      },
+      "sched_delay_p99_ms": 1.257,
+      "claim_latency_got_job": {
+        "n": 12000,
+        "p50_ms": 1.044,
+        "p95_ms": 2.202,
+        "p99_ms": 3.217
+      },
+      "claim_latency_all_p99_ms": 2.799,
+      "claim_empty_fraction": 0.6178587351124132,
+      "complete_latency": {
+        "n": 11998,
+        "p50_ms": 0.452,
+        "p95_ms": 1.383,
+        "p99_ms": 2.082
+      },
+      "queue_wait_due_to_claim": {
+        "n": 11998,
+        "p50_ms": 3.91,
+        "p95_ms": 9.561,
+        "p99_ms": 10.575
+      },
+      "done_per_s": 199.96666666666667,
+      "buffers_by_statement": {
+        "jq:claim": {
+          "calls": 31355,
+          "hit_per_call": 22.04120554935417,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.05093062710891381
+        },
+        "jq:complete": {
+          "calls": 11800,
+          "hit_per_call": 9.026610169491525,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.06868757822033843
+        },
+        "jq:enqueue": {
+          "calls": 11800,
+          "hit_per_call": 5.055508474576271,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.03648124466101755
+        },
+        "jq:maintain": {
+          "calls": 118,
+          "hit_per_call": 1563.915254237288,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.6823344576271186
+        }
+      },
+      "buffer_hits_per_finished_job": 88.2892372881356,
+      "buffer_reads_per_finished_job": 0,
+      "cpu_busy_avg": 0.2766656728565009,
+      "dead_tuples_end": 673,
+      "relations_size_mb_end": 23.828125,
+      "horizon_age_max": 109807
+    },
+    "measured_run": {
+      "name": "measured_run",
+      "from_s": 20,
+      "to_s": 320,
+      "enqueue_ok": 60000,
+      "enqueue_failed": 0,
+      "enqueue_per_s": 200,
+      "enqueue_latency": {
+        "n": 60000,
+        "p50_ms": 0.475,
+        "p95_ms": 1.486,
+        "p99_ms": 2.415
+      },
+      "sched_delay_p99_ms": 1.224,
+      "claim_latency_got_job": {
+        "n": 59998,
+        "p50_ms": 1.02,
+        "p95_ms": 2.188,
+        "p99_ms": 3.141
+      },
+      "claim_latency_all_p99_ms": 2.827,
+      "claim_empty_fraction": 0.6185032110383417,
+      "complete_latency": {
+        "n": 59998,
+        "p50_ms": 0.443,
+        "p95_ms": 1.371,
+        "p99_ms": 2.041
+      },
+      "queue_wait_due_to_claim": {
+        "n": 59998,
+        "p50_ms": 3.91,
+        "p95_ms": 9.524,
+        "p99_ms": 10.585
+      },
+      "done_per_s": 199.99333333333334,
+      "buffers_by_statement": {
+        "jq:claim": {
+          "calls": 159468,
+          "hit_per_call": 21.983921539117567,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.051743905040509165
+        },
+        "jq:complete": {
+          "calls": 59801,
+          "hit_per_call": 9.027457734820487,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.06787325539706612
+        },
+        "jq:enqueue": {
+          "calls": 59799,
+          "hit_per_call": 5.055770163380658,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.03581702160571232
+        },
+        "jq:maintain": {
+          "calls": 598,
+          "hit_per_call": 1500.1321070234114,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.5907837341137123
+        }
+      },
+      "buffer_hits_per_finished_job": 87.7074296416448,
+      "buffer_reads_per_finished_job": 0,
+      "cpu_busy_avg": 0.27115008848011557,
+      "dead_tuples_end": 80,
+      "relations_size_mb_end": 29.1953125,
+      "horizon_age_max": 109807
+    },
+    "recovery": {
+      "name": "recovery",
+      "from_s": 260,
+      "to_s": 320,
+      "enqueue_ok": 12000,
+      "enqueue_failed": 0,
+      "enqueue_per_s": 200,
+      "enqueue_latency": {
+        "n": 12000,
+        "p50_ms": 0.47,
+        "p95_ms": 1.486,
+        "p99_ms": 2.426
+      },
+      "sched_delay_p99_ms": 1.281,
+      "claim_latency_got_job": {
+        "n": 11998,
+        "p50_ms": 1.015,
+        "p95_ms": 2.18,
+        "p99_ms": 3.132
+      },
+      "claim_latency_all_p99_ms": 2.782,
+      "claim_empty_fraction": 0.6185298232226886,
+      "complete_latency": {
+        "n": 12000,
+        "p50_ms": 0.438,
+        "p95_ms": 1.343,
+        "p99_ms": 2.024
+      },
+      "queue_wait_due_to_claim": {
+        "n": 12000,
+        "p50_ms": 3.87,
+        "p95_ms": 9.545,
+        "p99_ms": 10.619
+      },
+      "done_per_s": 200,
+      "buffers_by_statement": {
+        "jq:claim": {
+          "calls": 31407,
+          "hit_per_call": 22.024389467316205,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.05029514974368567
+        },
+        "jq:complete": {
+          "calls": 11800,
+          "hit_per_call": 9.028474576271186,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.06610676881355657
+        },
+        "jq:enqueue": {
+          "calls": 11799,
+          "hit_per_call": 5.0552589202474785,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.03590925273328189
+        },
+        "jq:maintain": {
+          "calls": 118,
+          "hit_per_call": 1501.957627118644,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.5690404830508473
+        }
+      },
+      "buffer_hits_per_finished_job": 87.72322033898305,
+      "buffer_reads_per_finished_job": 0,
+      "cpu_busy_avg": 0.273912728652631,
+      "dead_tuples_end": 80,
+      "relations_size_mb_end": 29.1953125,
+      "horizon_age_max": 4
+    },
+    "recovery_late": {
+      "name": "recovery_late",
+      "from_s": 300,
+      "to_s": 320,
+      "enqueue_ok": 4000,
+      "enqueue_failed": 0,
+      "enqueue_per_s": 200,
+      "enqueue_latency": {
+        "n": 4000,
+        "p50_ms": 0.461,
+        "p95_ms": 1.438,
+        "p99_ms": 2.153
+      },
+      "sched_delay_p99_ms": 1.238,
+      "claim_latency_got_job": {
+        "n": 3998,
+        "p50_ms": 0.998,
+        "p95_ms": 2.172,
+        "p99_ms": 2.943
+      },
+      "claim_latency_all_p99_ms": 2.702,
+      "claim_empty_fraction": 0.6190929878048781,
+      "complete_latency": {
+        "n": 3998,
+        "p50_ms": 0.442,
+        "p95_ms": 1.32,
+        "p99_ms": 1.921
+      },
+      "queue_wait_due_to_claim": {
+        "n": 3998,
+        "p50_ms": 3.927,
+        "p95_ms": 9.562,
+        "p99_ms": 10.652
+      },
+      "done_per_s": 199.9,
+      "buffers_by_statement": {
+        "jq:claim": {
+          "calls": 10133,
+          "hit_per_call": 22.006710747064048,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.05003131017467012
+        },
+        "jq:complete": {
+          "calls": 3801,
+          "hit_per_call": 9.015522230991845,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.06689557274401217
+        },
+        "jq:enqueue": {
+          "calls": 3800,
+          "hit_per_call": 5.04921052631579,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.03584244131578998
+        },
+        "jq:maintain": {
+          "calls": 38,
+          "hit_per_call": 1511.578947368421,
+          "read_per_call": 0,
+          "exec_ms_per_call": 0.5261103947368416
+        }
+      },
+      "buffer_hits_per_finished_job": 87.86552631578947,
+      "buffer_reads_per_finished_job": 0,
+      "cpu_busy_avg": 0.26534522539987854,
+      "dead_tuples_end": 80,
+      "relations_size_mb_end": 29.1953125,
+      "horizon_age_max": 1
+    }
+  },
+  "holder_note": "scenario=snapshot holder snapshot=3531756:3531756: backend_xmin_set=true",
+  "left_in_queue_at_end": 0,
+  "health_checks": [
+    {
+      "name": "scheduler delay p99 \u003c 20 ms",
+      "pass": true,
+      "note": "1.22 ms"
+    },
+    {
+      "name": "achieved \u003e= 99% of target arrival rate",
+      "pass": true,
+      "note": "100.0% (60000 of 60000)"
+    },
+    {
+      "name": "no enqueue failures",
+      "pass": true,
+      "note": "0 failed"
+    },
+    {
+      "name": "baseline machine CPU \u003c 70%",
+      "pass": true,
+      "note": "26%"
+    },
+    {
+      "name": "queue drained after the run",
+      "pass": true,
+      "note": "0 jobs left"
+    },
+    {
+      "name": "snapshot holder really held an xmin",
+      "pass": true,
+      "note": "xmin set in 100% of samples, oldest xmin age 109807 xids"
+    }
+  ],
+  "valid": true,
+  "ratios_condition_late_vs_baseline": {
+    "claim_hit_per_call": 1.0075023533967125,
+    "claim_p99": 1.033408287825249,
+    "done_per_s": 0.9998333333333334,
+    "hit_per_finished_job": 1.0182646125697128,
+    "recovery_late_claim_p99_vs_baseline": 0.9453902987471893
+  }
+}

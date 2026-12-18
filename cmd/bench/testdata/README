@@ -1,0 +1,8 @@
+pgss_pg16_row.jsonl / pgss_pg16_log.jsonl: every pg_stat_statements row mentioning a jq_ table
+(excluding queries about pg_stat_statements itself), captured on PostgreSQL 16.15 (Linux)
+right after `jq verify -engine row|log -yes`, after pg_stat_statements_reset(). One JSON object
+per line: {"query": ..., "calls": ...}. PostgreSQL 16 keeps the /* jq:tag */ comments; the test
+uses them as ground truth and then strips them.
+To regenerate on PostgreSQL 16: use a dedicated test database, reset pg_stat_statements,
+run jq verify for one engine, then export query and calls for jq_ statements as JSONL.
+Repeat separately for the other engine. Do not reset statistics in a shared database.

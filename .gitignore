@@ -1,0 +1,21 @@
+# Local build outputs and generated runs (historical results-cloud-pg16 is retained)
+/bin/
+/bench
+/jq
+/dbcheck
+/producer
+/schedcheck
+/timerprobe
+/results/
+/results-*/
+/diagnosis/
+*.exe
+*.test
+*.out
+.env
+.env.*
+!.env.example
+*.log
+# Keep the checked-in historical report and summaries.
+!/results-cloud-pg16/
+!/results-cloud-pg16/**

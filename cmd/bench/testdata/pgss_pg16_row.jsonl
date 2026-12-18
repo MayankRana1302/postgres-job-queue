@@ -1,0 +1,93 @@
+{"query" : "/* jq:claim */\nUPDATE jq_jobs SET state = $3, attempt = attempt + $4,\n       locked_by = $1, lease_until = clock_timestamp() + make_interval(secs => $2::float8)\nWHERE id = (SELECT id FROM jq_jobs\n            WHERE state = $5 AND run_at <= now()\n            ORDER BY run_at, id\n            FOR UPDATE SKIP LOCKED\n            LIMIT $6)\nRETURNING id, kind, payload, attempt, max_attempts, enqueued_at,\n          extract($7 FROM clock_timestamp() - run_at)::float8", "calls" : 24519}
+{"query" : "/* jq:complete */\nDELETE FROM jq_jobs WHERE id = $1 AND state = $4 AND locked_by = $2 AND attempt = $3", "calls" : 20466}
+{"query" : "/* jq:enqueue */\nINSERT INTO jq_jobs (id, kind, payload, max_attempts, run_at)\nVALUES (nextval($5), $1, $2, $3, now() + make_interval(secs => $4::float8))\nRETURNING id", "calls" : 20468}
+{"query" : "/* jq:enqueue */\nWITH k AS (\n    INSERT INTO jq_idem (key, job_uid) VALUES ($5, nextval($6))\n    ON CONFLICT (key) DO NOTHING\n    RETURNING job_uid)\nINSERT INTO jq_jobs (id, kind, payload, max_attempts, run_at)\nSELECT k.job_uid, $1, $2, $3, now() + make_interval(secs => $4::float8) FROM k\nRETURNING id", "calls" : 7}
+{"query" : "/* jq:fail */\nWITH cur AS (\n    SELECT * FROM jq_jobs\n    WHERE id = $1 AND state = $7 AND locked_by = $2 AND attempt = $3\n    FOR UPDATE),\ndead AS (\n    DELETE FROM jq_jobs j USING cur\n    WHERE j.id = cur.id AND ($6::boolean OR cur.attempt >= cur.max_attempts)\n    RETURNING cur.id, cur.kind, cur.payload, cur.attempt, cur.enqueued_at),\nins AS (\n    INSERT INTO jq_dead (job_uid, engine, kind, payload, attempts, last_error, enqueued_at)\n    SELECT id, $8, kind, payload, attempt, $4, enqueued_at FROM dead\n    RETURNING $9),\nret AS (\n    UPDATE jq_jobs j SET state = $10, locked_by = $11, lease_until = $12,\n           last_error = $4, run_at = now() + make_interval(secs => $5::float8)\n    FROM cur\n    WHERE j.id = cur.id AND NOT $6::boolean AND cur.attempt < cur.max_attempts\n    RETURNING $13)\nSELECT (SELECT count(*) FROM cur), (SELECT count(*) FROM dead), (SELECT count(*) FROM ins), (SELECT count(*) FROM ret)", "calls" : 9}
+{"query" : "/* jq:heartbeat */\nUPDATE jq_jobs SET lease_until = clock_timestamp() + make_interval(secs => $4::float8)\nWHERE id = $1 AND state = $5 AND locked_by = $2 AND attempt = $3", "calls" : 18}
+{"query" : "/* jq:maintain */\nWITH exp AS (\n    SELECT id FROM jq_jobs\n    WHERE state = $3 AND lease_until < clock_timestamp()\n    ORDER BY lease_until LIMIT $4\n    FOR UPDATE SKIP LOCKED),\ndead AS (\n    DELETE FROM jq_jobs j USING exp\n    WHERE j.id = exp.id AND j.attempt >= j.max_attempts\n    RETURNING j.id, j.kind, j.payload, j.attempt, j.enqueued_at),\nins AS (\n    INSERT INTO jq_dead (job_uid, engine, kind, payload, attempts, last_error, enqueued_at)\n    SELECT id, $5, kind, payload, attempt, $6, enqueued_at FROM dead\n    RETURNING $7),\nret AS (\n    UPDATE jq_jobs j SET state = $8, locked_by = $9, lease_until = $10,\n           last_error = $11,\n           run_at = now() + make_interval(secs => least($2::float8, $1::float8 * power($12, j.attempt - $13)))\n    FROM exp\n    WHERE j.id = exp.id AND j.attempt < j.max_attempts\n    RETURNING $14)\nSELECT (SELECT count(*) FROM dead) + (SELECT count(*) FROM ret), (SELECT count(*) FROM ins)", "calls" : 95}
+{"query" : "ALTER SEQUENCE jq_log_seq RESTART", "calls" : 16}
+{"query" : "ALTER SEQUENCE jq_uid_seq RESTART", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "CREATE TABLE IF NOT EXISTS jq_schema_migrations (\n\t\tversion int PRIMARY KEY, name text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p0 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_claim_p1 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_claim_p2 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_claim_p3 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_done_p0 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_done_p1 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_done_p2 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_done_p3 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_lease_p0 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_lease_p1 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_lease_p2 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_lease_p3 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_log_p0 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_log_p1 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_log_p2 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "CREATE TABLE jq_log_p3 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 16}
+{"query" : "DELETE FROM jq_idem WHERE key IN (\n\t\tSELECT key FROM jq_idem WHERE created_at < now() - make_interval(secs => $1::float8) LIMIT $2)", "calls" : 95}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p0", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p1", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p10", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p11", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p2", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p3", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p6", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p7", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p8", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p9", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_done_p0", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_done_p1", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_done_p10", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_done_p11", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_done_p2", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_done_p3", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_done_p6", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_done_p7", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_done_p8", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_done_p9", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p0", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p1", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p10", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p11", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p2", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p3", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p6", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p7", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p8", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p9", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_log_p0", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_log_p1", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_log_p10", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_log_p11", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_log_p2", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_log_p3", "calls" : 15}
+{"query" : "DROP TABLE IF EXISTS jq_log_p6", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_log_p7", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_log_p8", "calls" : 1}
+{"query" : "DROP TABLE IF EXISTS jq_log_p9", "calls" : 1}
+{"query" : "INSERT INTO jq_state (name, val) VALUES ($1, $2)\n\t\t\tON CONFLICT (name) DO UPDATE SET val = EXCLUDED.val", "calls" : 16}
+{"query" : "INSERT INTO jq_state (name, val) VALUES ($2, $1)\n\t\tON CONFLICT (name) DO UPDATE SET name = jq_state.name RETURNING val", "calls" : 16}
+{"query" : "SELECT\n\t\tcount(*) FILTER (WHERE state = $1 AND run_at <= now()),\n\t\tcount(*) FILTER (WHERE state = $2 AND run_at > now()),\n\t\tcount(*) FILTER (WHERE state = $3),\n\t\t(SELECT count(*) FROM jq_dead WHERE engine = $4)\n\t\tFROM jq_jobs", "calls" : 147}
+{"query" : "SELECT CASE WHEN is_called THEN last_value ELSE $1 END FROM jq_log_seq", "calls" : 16}
+{"query" : "SELECT EXISTS (SELECT $2 FROM jq_schema_migrations WHERE version=$1)", "calls" : 3}
+{"query" : "SELECT count(*), COALESCE(max(attempts), $2), COALESCE(max(last_error), $3)\n\t\tFROM jq_dead WHERE engine = $1", "calls" : 37}
+{"query" : "SELECT job_uid FROM jq_idem WHERE key = $1", "calls" : 5}
+{"query" : "TRUNCATE jq_jobs, jq_dead, jq_idem, jq_delayed, jq_tick", "calls" : 16}
+{"query" : "UPDATE jq_state SET ts = $1 WHERE name = $2", "calls" : 16}
+{"query" : "UPDATE jq_state SET val = $1 WHERE name = $2", "calls" : 16}

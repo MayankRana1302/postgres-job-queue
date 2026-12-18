@@ -1,0 +1,97 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: jobqueue_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobqueue_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: host=127.0.0.1 port=5432 user=postgres password=test-only dbname=jobqueue_test
+      DATABASE_URL: host=127.0.0.1 port=5432 user=postgres password=test-only dbname=jobqueue_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Prepare PostgreSQL statement statistics
+        run: |
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -d jobqueue_test -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
+          docker restart ${{ job.services.postgres.id }}
+          for i in $(seq 1 30); do
+            if docker exec ${{ job.services.postgres.id }} pg_isready -U postgres -d jobqueue_test; then break; fi
+            sleep 1
+          done
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -d jobqueue_test -v ON_ERROR_STOP=1 -c "CREATE EXTENSION pg_stat_statements"
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -d jobqueue_test -v ON_ERROR_STOP=1 -c "CREATE DATABASE jobqueue_bench"
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -d jobqueue_bench -v ON_ERROR_STOP=1 -c "CREATE EXTENSION pg_stat_statements"
+      - name: Resolve dependencies
+        run: |
+          go mod tidy
+          go mod verify
+      - name: Vet and Windows compilation check
+        run: |
+          go vet ./...
+          GOOS=windows go build ./cmd/...
+      - name: Unit and database conformance tests
+        run: go test -p 1 -count=1 ./...
+      - name: Benchmark output smoke checks
+        env:
+          DATABASE_URL: host=127.0.0.1 port=5432 user=postgres password=test-only dbname=jobqueue_bench
+        run: |
+          go build -o "$RUNNER_TEMP/bench" ./cmd/bench
+          for engine in row log; do
+            "$RUNNER_TEMP/bench" run -engine "$engine" -scenario snapshot -rate 20 -workers 2 -warmup 3s -baseline 6s -condition 10s -recovery 6s -out "$RUNNER_TEMP/bench-smoke"
+          done
+          "$RUNNER_TEMP/bench" report -dir "$RUNNER_TEMP/bench-smoke"
+          python3 - "$RUNNER_TEMP/bench-smoke" <<'PY'
+          import csv, json, pathlib, sys
+          import xml.etree.ElementTree as ET
+
+          root = pathlib.Path(sys.argv[1])
+          runs = sorted(root.glob("*/summary.json"))
+          assert len(runs) == 2, runs
+          assert (root / "REPORT.md").is_file()
+          # CI is not a controlled performance environment. Verify the
+          # functional health checks and artifact pipeline; retain the real
+          # validity verdict without relaxing the benchmark thresholds.
+          performance = {
+              "scheduler delay p99 < 20 ms",
+              "achieved >= 99% of target arrival rate",
+              "baseline machine CPU < 70%",
+          }
+          engines = set()
+          for p in runs:
+              s = json.loads(p.read_text())
+              engines.add(s["config"]["engine"])
+              assert s["left_in_queue_at_end"] == 0, p
+              assert s["enqueue_accounting"]["reconciled"], p
+              assert s["enqueue_accounting"]["failed"] == 0, p
+              assert s["enqueue_accounting"]["ambiguous"] == 0, p
+              assert s["valid"] == all(c["pass"] for c in s["health_checks"]), p
+              for c in s["health_checks"]:
+                  if c["name"] not in performance:
+                      assert c["pass"], (p, c)
+              for name in ("enqueue.csv", "claims.csv", "jobs.csv", "samples.csv",
+                           "timeseries.csv", "sampler_queries.csv"):
+                  with (p.parent / name).open(newline="") as f:
+                      rows = list(csv.reader(f))
+                  assert len(rows) > 1 and all(len(r) == len(rows[0]) for r in rows), (p, name)
+              ET.parse(p.parent / "chart.svg")
+          assert engines == {"row", "log"}, engines
+          PY

@@ -1,0 +1,79 @@
+VACUUM (VERBOSE) jq_jobs, jq_idem, jq_state
+started 2026-12-16T15:05:10+05:30, took 31.613183ms, err=<nil>
+
+vacuuming "jobqueue_bench.public.jq_jobs"
+launched 2 parallel vacuum workers for index vacuuming (planned: 2)
+finished vacuuming "jobqueue_bench.public.jq_jobs": index scans: 1
+pages: 0 removed, 1807 remain, 1807 scanned (100.00% of total)
+tuples: 114 removed, 6 remain, 5 are dead but not yet removable
+removable cutoff: 1873464, which was 16 XIDs old when operation ended
+new relfrozenxid: 1873462, which is 114883 XIDs ahead of previous value
+frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+index scan needed: 1807 pages from table (100.00% of total) had 72798 dead item identifiers removed
+index "jq_jobs_pkey": pages: 221 in total, 186 newly deleted, 218 currently deleted, 32 reusable
+index "jq_jobs_ready_idx": pages: 176 in total, 138 newly deleted, 173 currently deleted, 35 reusable
+index "jq_jobs_lease_idx": pages: 102 in total, 99 newly deleted, 99 currently deleted, 83 reusable
+avg read rate: 0.000 MB/s, avg write rate: 14.525 MB/s
+buffer usage: 8363 hits, 0 misses, 54 dirtied
+WAL usage: 4897 records, 43 full page images, 952223 bytes
+system usage: CPU: user: 0.02 s, system: 0.00 s, elapsed: 0.02 s
+vacuuming "jobqueue_bench.pg_toast.pg_toast_270369"
+finished vacuuming "jobqueue_bench.pg_toast.pg_toast_270369": index scans: 0
+pages: 0 removed, 0 remain, 0 scanned (100.00% of total)
+tuples: 0 removed, 0 remain, 0 are dead but not yet removable
+removable cutoff: 1873480, which was 0 XIDs old when operation ended
+new relfrozenxid: 1873480, which is 164816 XIDs ahead of previous value
+frozen: 0 pages from table (100.00% of total) had 0 tuples frozen
+index scan not needed: 0 pages from table (100.00% of total) had 0 dead item identifiers removed
+avg read rate: 34.877 MB/s, avg write rate: 0.000 MB/s
+buffer usage: 32 hits, 1 misses, 0 dirtied
+WAL usage: 1 records, 0 full page images, 188 bytes
+system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+vacuuming "jobqueue_bench.public.jq_idem"
+finished vacuuming "jobqueue_bench.public.jq_idem": index scans: 0
+pages: 0 removed, 0 remain, 0 scanned (100.00% of total)
+tuples: 0 removed, 0 remain, 0 are dead but not yet removable
+removable cutoff: 1873480, which was 0 XIDs old when operation ended
+new relfrozenxid: 1873480, which is 164827 XIDs ahead of previous value
+frozen: 0 pages from table (100.00% of total) had 0 tuples frozen
+index scan not needed: 0 pages from table (100.00% of total) had 0 dead item identifiers removed
+avg read rate: 0.000 MB/s, avg write rate: 0.000 MB/s
+buffer usage: 42 hits, 0 misses, 0 dirtied
+WAL usage: 1 records, 0 full page images, 188 bytes
+system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+vacuuming "jobqueue_bench.pg_toast.pg_toast_270345"
+finished vacuuming "jobqueue_bench.pg_toast.pg_toast_270345": index scans: 0
+pages: 0 removed, 0 remain, 0 scanned (100.00% of total)
+tuples: 0 removed, 0 remain, 0 are dead but not yet removable
+removable cutoff: 1873480, which was 0 XIDs old when operation ended
+new relfrozenxid: 1873480, which is 164827 XIDs ahead of previous value
+frozen: 0 pages from table (100.00% of total) had 0 tuples frozen
+index scan not needed: 0 pages from table (100.00% of total) had 0 dead item identifiers removed
+avg read rate: 65.104 MB/s, avg write rate: 0.000 MB/s
+buffer usage: 25 hits, 1 misses, 0 dirtied
+WAL usage: 1 records, 0 full page images, 188 bytes
+system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+vacuuming "jobqueue_bench.public.jq_state"
+finished vacuuming "jobqueue_bench.public.jq_state": index scans: 0
+pages: 0 removed, 4 remain, 4 scanned (100.00% of total)
+tuples: 4 removed, 3 remain, 0 are dead but not yet removable
+removable cutoff: 1873480, which was 1 XIDs old when operation ended
+new relfrozenxid: 1873480, which is 173653 XIDs ahead of previous value
+frozen: 1 pages from table (25.00% of total) had 3 tuples frozen
+index scan not needed: 0 pages from table (0.00% of total) had 0 dead item identifiers removed
+avg read rate: 0.000 MB/s, avg write rate: 76.970 MB/s
+buffer usage: 36 hits, 0 misses, 2 dirtied
+WAL usage: 4 records, 2 full page images, 8783 bytes
+system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+vacuuming "jobqueue_bench.pg_toast.pg_toast_270362"
+finished vacuuming "jobqueue_bench.pg_toast.pg_toast_270362": index scans: 0
+pages: 0 removed, 0 remain, 0 scanned (100.00% of total)
+tuples: 0 removed, 0 remain, 0 are dead but not yet removable
+removable cutoff: 1873481, which was 0 XIDs old when operation ended
+new relfrozenxid: 1873481, which is 166656 XIDs ahead of previous value
+frozen: 0 pages from table (100.00% of total) had 0 tuples frozen
+index scan not needed: 0 pages from table (100.00% of total) had 0 dead item identifiers removed
+avg read rate: 0.000 MB/s, avg write rate: 0.000 MB/s
+buffer usage: 26 hits, 0 misses, 0 dirtied
+WAL usage: 1 records, 0 full page images, 188 bytes
+system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s

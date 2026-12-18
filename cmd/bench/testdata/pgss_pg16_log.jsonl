@@ -1,0 +1,219 @@
+{"query" : "/* jq:claim */\nWITH cand AS (\n    SELECT l.id, l.job_uid, l.kind, l.payload, l.attempt, l.max_attempts, l.enqueued_at, l.run_at\n    FROM jq_log l\n    WHERE l.id > $1\n      AND NOT EXISTS (SELECT $4 FROM jq_claim c WHERE c.log_id = l.id)\n    ORDER BY l.id\n    FOR UPDATE OF l SKIP LOCKED\n    LIMIT $5),\nins AS (\n    INSERT INTO jq_claim (log_id, worker) SELECT id, $2::text FROM cand\n    ON CONFLICT (log_id) DO NOTHING\n    RETURNING log_id),\nlease AS (\n    INSERT INTO jq_lease (log_id, lease_until)\n    SELECT log_id, clock_timestamp() + make_interval(secs => $3::float8) FROM ins\n    RETURNING $6)\nSELECT cand.id, cand.job_uid, cand.kind, cand.payload, cand.attempt + $7, cand.max_attempts, cand.enqueued_at,\n       extract($8 FROM clock_timestamp() - cand.run_at)::float8,\n       EXISTS (SELECT $9 FROM ins)\nFROM cand", "calls" : 29294}
+{"query" : "/* jq:complete */\nINSERT INTO jq_done (log_id, outcome) VALUES ($1, $2) ON CONFLICT (log_id) DO NOTHING", "calls" : 20866}
+{"query" : "/* jq:enqueue */\nINSERT INTO jq_delayed (job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at)\nVALUES (nextval($5), $1, $2, $6, $3, clock_timestamp(), clock_timestamp() + make_interval(secs => $4::float8))\nRETURNING job_uid", "calls" : 1}
+{"query" : "/* jq:enqueue */\nINSERT INTO jq_log (id, job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at)\nVALUES (nextval($4), nextval($5), $1, $2, $6, $3, clock_timestamp(), clock_timestamp())\nRETURNING job_uid", "calls" : 20867}
+{"query" : "/* jq:enqueue */\nWITH k AS (\n    INSERT INTO jq_idem (key, job_uid) VALUES ($4, nextval($5))\n    ON CONFLICT (key) DO NOTHING\n    RETURNING job_uid)\nINSERT INTO jq_log (id, job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at)\nSELECT nextval($6), k.job_uid, $1, $2, $7, $3, clock_timestamp(), clock_timestamp() FROM k\nRETURNING job_uid", "calls" : 7}
+{"query" : "/* jq:fail */\nINSERT INTO jq_done (log_id, outcome, error) VALUES ($1, $3, $2) ON CONFLICT (log_id) DO NOTHING", "calls" : 9}
+{"query" : "/* jq:heartbeat */\nINSERT INTO jq_lease (log_id, lease_until)\nSELECT $1::bigint, clock_timestamp() + make_interval(secs => $2::float8)\nWHERE NOT EXISTS (SELECT $3 FROM jq_done WHERE log_id = $1)", "calls" : 18}
+{"query" : "/* jq:maintain */\nSELECT l.id, l.job_uid, l.kind, l.payload, l.attempt, l.max_attempts, l.enqueued_at\nFROM jq_log l\nWHERE l.id > $1 AND l.id < $2\n  AND l.appended_at < clock_timestamp() - make_interval(secs => $3::float8)\n  AND NOT EXISTS (SELECT $4 FROM jq_claim c WHERE c.log_id = l.id)\nORDER BY l.id LIMIT $5", "calls" : 120}
+{"query" : "/* jq:maintain */\nWITH due AS (\n    DELETE FROM jq_delayed WHERE job_uid IN (\n        SELECT job_uid FROM jq_delayed WHERE run_at <= clock_timestamp()\n        ORDER BY run_at LIMIT $1 FOR UPDATE SKIP LOCKED)\n    RETURNING job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at)\nINSERT INTO jq_log (id, job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at)\nSELECT nextval($2), job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at\nFROM due ORDER BY run_at", "calls" : 120}
+{"query" : "ALTER SEQUENCE jq_log_seq RESTART", "calls" : 17}
+{"query" : "ALTER SEQUENCE jq_uid_seq RESTART", "calls" : 17}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p0 FOR VALUES FROM (0) TO (50)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p1 FOR VALUES FROM (50) TO (100)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p10 FOR VALUES FROM (500) TO (550)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p11 FOR VALUES FROM (550) TO (600)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p2 FOR VALUES FROM (100) TO (150)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p3 FOR VALUES FROM (150) TO (200)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p4 FOR VALUES FROM (200) TO (250)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p5 FOR VALUES FROM (250) TO (300)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p6 FOR VALUES FROM (300) TO (350)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p7 FOR VALUES FROM (350) TO (400)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p8 FOR VALUES FROM (400) TO (450)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim ATTACH PARTITION jq_claim_p9 FOR VALUES FROM (450) TO (500)", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim DETACH PARTITION jq_claim_p0 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim DETACH PARTITION jq_claim_p1 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim DETACH PARTITION jq_claim_p2 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim DETACH PARTITION jq_claim_p3 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim DETACH PARTITION jq_claim_p4 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_claim DETACH PARTITION jq_claim_p5 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p0 FOR VALUES FROM (0) TO (50)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p1 FOR VALUES FROM (50) TO (100)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p10 FOR VALUES FROM (500) TO (550)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p11 FOR VALUES FROM (550) TO (600)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p2 FOR VALUES FROM (100) TO (150)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p3 FOR VALUES FROM (150) TO (200)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p4 FOR VALUES FROM (200) TO (250)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p5 FOR VALUES FROM (250) TO (300)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p6 FOR VALUES FROM (300) TO (350)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p7 FOR VALUES FROM (350) TO (400)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p8 FOR VALUES FROM (400) TO (450)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done ATTACH PARTITION jq_done_p9 FOR VALUES FROM (450) TO (500)", "calls" : 1}
+{"query" : "ALTER TABLE jq_done DETACH PARTITION jq_done_p0 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_done DETACH PARTITION jq_done_p1 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_done DETACH PARTITION jq_done_p2 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_done DETACH PARTITION jq_done_p3 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_done DETACH PARTITION jq_done_p4 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_done DETACH PARTITION jq_done_p5 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p0 FOR VALUES FROM (0) TO (50)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p1 FOR VALUES FROM (50) TO (100)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p10 FOR VALUES FROM (500) TO (550)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p11 FOR VALUES FROM (550) TO (600)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p2 FOR VALUES FROM (100) TO (150)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p3 FOR VALUES FROM (150) TO (200)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p4 FOR VALUES FROM (200) TO (250)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p5 FOR VALUES FROM (250) TO (300)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p6 FOR VALUES FROM (300) TO (350)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p7 FOR VALUES FROM (350) TO (400)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p8 FOR VALUES FROM (400) TO (450)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease ATTACH PARTITION jq_lease_p9 FOR VALUES FROM (450) TO (500)", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease DETACH PARTITION jq_lease_p0 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease DETACH PARTITION jq_lease_p1 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease DETACH PARTITION jq_lease_p2 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease DETACH PARTITION jq_lease_p3 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease DETACH PARTITION jq_lease_p4 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_lease DETACH PARTITION jq_lease_p5 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p0 FOR VALUES FROM (0) TO (100000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p0 FOR VALUES FROM (0) TO (50)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p1 FOR VALUES FROM (100000) TO (200000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p1 FOR VALUES FROM (50) TO (100)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p10 FOR VALUES FROM (500) TO (550)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p11 FOR VALUES FROM (550) TO (600)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p2 FOR VALUES FROM (100) TO (150)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p2 FOR VALUES FROM (200000) TO (300000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p3 FOR VALUES FROM (150) TO (200)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p3 FOR VALUES FROM (300000) TO (400000)", "calls" : 16}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p4 FOR VALUES FROM (200) TO (250)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p5 FOR VALUES FROM (250) TO (300)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p6 FOR VALUES FROM (300) TO (350)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p7 FOR VALUES FROM (350) TO (400)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p8 FOR VALUES FROM (400) TO (450)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log ATTACH PARTITION jq_log_p9 FOR VALUES FROM (450) TO (500)", "calls" : 1}
+{"query" : "ALTER TABLE jq_log DETACH PARTITION jq_log_p0 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_log DETACH PARTITION jq_log_p1 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_log DETACH PARTITION jq_log_p2 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_log DETACH PARTITION jq_log_p3 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_log DETACH PARTITION jq_log_p4 CONCURRENTLY", "calls" : 1}
+{"query" : "ALTER TABLE jq_log DETACH PARTITION jq_log_p5 CONCURRENTLY", "calls" : 1}
+{"query" : "CREATE TABLE IF NOT EXISTS jq_schema_migrations (\n\t\tversion int PRIMARY KEY, name text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p0 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_claim_p1 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_claim_p10 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p11 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p2 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_claim_p3 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_claim_p4 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p5 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p6 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p7 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p8 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_claim_p9 (LIKE jq_claim INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p0 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_done_p1 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_done_p10 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p11 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p2 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_done_p3 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_done_p4 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p5 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p6 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p7 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p8 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_done_p9 (LIKE jq_done INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p0 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_lease_p1 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_lease_p10 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p11 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p2 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_lease_p3 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_lease_p4 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p5 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p6 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p7 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p8 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_lease_p9 (LIKE jq_lease INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p0 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_log_p1 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_log_p10 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p11 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p2 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_log_p3 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 17}
+{"query" : "CREATE TABLE jq_log_p4 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p5 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p6 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p7 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p8 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "CREATE TABLE jq_log_p9 (LIKE jq_log INCLUDING DEFAULTS INCLUDING INDEXES INCLUDING CONSTRAINTS)", "calls" : 1}
+{"query" : "DELETE FROM jq_idem WHERE key IN (\n\t\tSELECT key FROM jq_idem WHERE created_at < now() - make_interval(secs => $1::float8) LIMIT $2)", "calls" : 120}
+{"query" : "DELETE FROM jq_tick WHERE at < clock_timestamp() - interval $1", "calls" : 120}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p0", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p1", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p2", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_claim_p3", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_done_p0", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_done_p1", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_done_p2", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_done_p3", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p0", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p1", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p2", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_lease_p3", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_log_p0", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_log_p1", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_log_p2", "calls" : 17}
+{"query" : "DROP TABLE IF EXISTS jq_log_p3", "calls" : 17}
+{"query" : "DROP TABLE jq_claim_p0", "calls" : 1}
+{"query" : "DROP TABLE jq_claim_p1", "calls" : 1}
+{"query" : "DROP TABLE jq_claim_p2", "calls" : 1}
+{"query" : "DROP TABLE jq_claim_p3", "calls" : 1}
+{"query" : "DROP TABLE jq_claim_p4", "calls" : 1}
+{"query" : "DROP TABLE jq_claim_p5", "calls" : 1}
+{"query" : "DROP TABLE jq_done_p0", "calls" : 1}
+{"query" : "DROP TABLE jq_done_p1", "calls" : 1}
+{"query" : "DROP TABLE jq_done_p2", "calls" : 1}
+{"query" : "DROP TABLE jq_done_p3", "calls" : 1}
+{"query" : "DROP TABLE jq_done_p4", "calls" : 1}
+{"query" : "DROP TABLE jq_done_p5", "calls" : 1}
+{"query" : "DROP TABLE jq_lease_p0", "calls" : 1}
+{"query" : "DROP TABLE jq_lease_p1", "calls" : 1}
+{"query" : "DROP TABLE jq_lease_p2", "calls" : 1}
+{"query" : "DROP TABLE jq_lease_p3", "calls" : 1}
+{"query" : "DROP TABLE jq_lease_p4", "calls" : 1}
+{"query" : "DROP TABLE jq_lease_p5", "calls" : 1}
+{"query" : "DROP TABLE jq_log_p0", "calls" : 1}
+{"query" : "DROP TABLE jq_log_p1", "calls" : 1}
+{"query" : "DROP TABLE jq_log_p2", "calls" : 1}
+{"query" : "DROP TABLE jq_log_p3", "calls" : 1}
+{"query" : "DROP TABLE jq_log_p4", "calls" : 1}
+{"query" : "DROP TABLE jq_log_p5", "calls" : 1}
+{"query" : "INSERT INTO jq_dead (job_uid, engine, kind, payload, attempts, last_error, enqueued_at)\n\t\t\tVALUES ($1, $7, $2, $3, $4, $5, $6) ON CONFLICT (engine, job_uid) DO NOTHING", "calls" : 3}
+{"query" : "INSERT INTO jq_delayed (job_uid, kind, payload, attempt, max_attempts, enqueued_at, run_at)\n\t\t\tVALUES ($1, $2, $3, $4, $5, $6, clock_timestamp() + make_interval(secs => $7::float8))\n\t\t\tON CONFLICT (job_uid) DO NOTHING", "calls" : 9}
+{"query" : "INSERT INTO jq_done (log_id, outcome, error) VALUES ($1, $2, $3)\n\t\tON CONFLICT (log_id) DO NOTHING", "calls" : 4}
+{"query" : "INSERT INTO jq_state (name, val) VALUES ($1, $2)\n\t\t\tON CONFLICT (name) DO UPDATE SET val = EXCLUDED.val", "calls" : 17}
+{"query" : "INSERT INTO jq_state (name, val) VALUES ($2, $1)\n\t\tON CONFLICT (name) DO UPDATE SET name = jq_state.name RETURNING val", "calls" : 258}
+{"query" : "INSERT INTO jq_tick (at, seq_val)\n\t\tSELECT clock_timestamp(), CASE WHEN is_called THEN last_value ELSE $1 END FROM jq_log_seq", "calls" : 120}
+{"query" : "SELECT\n\t\t(SELECT count(*) FROM jq_log l WHERE NOT EXISTS (SELECT $1 FROM jq_claim c WHERE c.log_id = l.id)),\n\t\t(SELECT count(*) FROM jq_delayed),\n\t\t(SELECT count(*) FROM jq_claim c WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = c.log_id)),\n\t\t(SELECT count(*) FROM jq_dead WHERE engine = $3)", "calls" : 154}
+{"query" : "SELECT (SELECT ts FROM jq_state WHERE name = $1), clock_timestamp()", "calls" : 120}
+{"query" : "SELECT CASE WHEN is_called THEN last_value ELSE $1 END FROM jq_log_seq", "calls" : 138}
+{"query" : "SELECT COALESCE(max(log_id), $1) FROM jq_claim", "calls" : 120}
+{"query" : "SELECT COALESCE(max(seq_val), $2) FROM jq_tick\n\t\tWHERE at < clock_timestamp() - make_interval(secs => $1::float8)", "calls" : 120}
+{"query" : "SELECT DISTINCT le.log_id FROM jq_lease le\n\t\tWHERE le.lease_until > $1 AND le.lease_until <= $2\n\t\t  AND NOT EXISTS (SELECT $4 FROM jq_done d WHERE d.log_id = le.log_id)\n\t\t  AND NOT EXISTS (SELECT $5 FROM jq_lease l2 WHERE l2.log_id = le.log_id AND l2.lease_until > $2)\n\t\tLIMIT $3", "calls" : 120}
+{"query" : "SELECT EXISTS (SELECT $1 FROM jq_log_p0 l WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = l.id))", "calls" : 1}
+{"query" : "SELECT EXISTS (SELECT $1 FROM jq_log_p1 l WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = l.id))", "calls" : 1}
+{"query" : "SELECT EXISTS (SELECT $1 FROM jq_log_p2 l WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = l.id))", "calls" : 1}
+{"query" : "SELECT EXISTS (SELECT $1 FROM jq_log_p3 l WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = l.id))", "calls" : 1}
+{"query" : "SELECT EXISTS (SELECT $1 FROM jq_log_p4 l WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = l.id))", "calls" : 1}
+{"query" : "SELECT EXISTS (SELECT $1 FROM jq_log_p5 l WHERE NOT EXISTS (SELECT $2 FROM jq_done d WHERE d.log_id = l.id))", "calls" : 1}
+{"query" : "SELECT EXISTS (SELECT $2 FROM jq_schema_migrations WHERE version=$1)", "calls" : 3}
+{"query" : "SELECT count(*), COALESCE(max(attempts), $2), COALESCE(max(last_error), $3)\n\t\tFROM jq_dead WHERE engine = $1", "calls" : 55}
+{"query" : "SELECT job_uid FROM jq_idem WHERE key = $1", "calls" : 5}
+{"query" : "SELECT job_uid, kind, payload, attempt, max_attempts, enqueued_at FROM jq_log WHERE id = $1", "calls" : 4}
+{"query" : "SELECT min(l.id) FROM jq_log l\n\t\tWHERE l.id > $1 AND l.id <= $2 AND NOT EXISTS (SELECT $3 FROM jq_claim c WHERE c.log_id = l.id)", "calls" : 120}
+{"query" : "SELECT val FROM jq_state WHERE name = $1", "calls" : 174}
+{"query" : "TRUNCATE jq_jobs, jq_dead, jq_idem, jq_delayed, jq_tick", "calls" : 17}
+{"query" : "UPDATE jq_state SET ts = $1 WHERE name = $2", "calls" : 17}
+{"query" : "UPDATE jq_state SET ts = $1 WHERE name = $2", "calls" : 120}
+{"query" : "UPDATE jq_state SET val = $1 WHERE name = $2", "calls" : 34}
+{"query" : "UPDATE jq_state SET val = $1 WHERE name = $2", "calls" : 17}
