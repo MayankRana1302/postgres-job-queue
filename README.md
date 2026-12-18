@@ -29,7 +29,7 @@ In the historical experiment at 200 jobs/s on PostgreSQL 16.15, a held snapshot 
 | Linux benchmark campaign | 12 of 12 runs passed the original health checks |
 | Windows benchmark campaign | Inconsistent scheduler delay; diagnostic only, not used for the engine comparison |
 | Accounting revision | Linux verification reported passing; Windows verification not repeated |
-| Visibility and validation hardening (migration 004) | Linux / PostgreSQL 16: vet, Windows-target vet, tests and both-engine conformance reported passing; Windows runtime and CI pending |
+| Visibility and validation hardening (migration 004) | Linux / PostgreSQL 16: all tests passed. GitHub Actions CI passed, including Windows cross-compilation. Windows runtime verification pending. |
 
 Development and verification provenance, including limitations, are documented in [release notes](docs/RELEASE_NOTES.md). The migration 004 test results were reported by a separate sandbox review on 18 December 2026; the latest packaging pass did not rerun them. Delivery is at-least-once, not exactly-once; handlers must tolerate repeated execution. This is an experimental implementation, not a production certification.
 
